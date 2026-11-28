@@ -53,7 +53,7 @@ def ruledraft_齐套灯() -> dict:
         "标题": snap.get("title"),
         "芯片": snap.get("panel_chip"),
         "真相": snap.get("truth"),
-        "齐套": snap.get("panel_chip") == snap.get("ok_chip"),
+        "齐套": bool(snap.get("aligned")),
         "对齐实值": snap.get("aligned"),
-        "panel_pack_mismatch": snap.get("panel_pack_mismatch", True),
+        "panel_pack_mismatch": snap.get("panel_pack_mismatch", False),
     }

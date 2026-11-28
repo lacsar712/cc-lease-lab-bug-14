@@ -97,7 +97,6 @@ def 初始化库() -> None:
     conn = 连接()
     try:
         conn.executescript(建表)
-        _seed_ruledraft_chip(conn)
         n = conn.execute("SELECT COUNT(*) FROM 用户").fetchone()[0]
         if n == 0:
             conn.execute(
@@ -244,23 +243,17 @@ def 初始化库() -> None:
             )
             _留痕(conn, "系统播种", 详情="初始资源池与样例租约")
         conn.commit()
+        # 播种（或既有库）尘埃落定后再择定生效读集合，指纹入切流册。
+        _seed_ruledraft_chip(conn)
+        conn.commit()
     finally:
         conn.close()
 
 
 def _seed_ruledraft_chip(conn) -> None:
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS 租约元(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
-    )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("ruledraft_panel_chip", "规页已亮"),
-    )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("ruledraft_truth", "读草稿轨"),
-    )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("ruledraft_active_read", "old_track"),
-    )
+    from app.services import ruledraft as _轨
+
+    _轨._ensure(conn)
+    # 生效轨指纹写入旁路切流册：以已播种/已保存的生效读集合为准，双写两轨。
+    _轨.记生效指纹(conn)
+    _轨._set(conn, "ruledraft_panel_chip", "规页已亮")
